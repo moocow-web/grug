@@ -15,7 +15,11 @@ const app = new App({
     });
     app.command('/invent', async ({ command, ack, say }) => {
         await ack();
-        await say (`i call it <@${command.text}>. rhymes with grug.`);
+        await say (`i call it ${command.text}. rhymes with grug.`);
+    });
+    app.command('/release_baby', async ({ command, ack, say }) => {
+        await ack();
+        await say (`release the baby!`);
     });
     await app.start(process.env.PORT || 3000);
     app.logger.info("grug is armed. release the baby");
