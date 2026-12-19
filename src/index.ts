@@ -49,7 +49,7 @@ async function askGrug(prompt: string): Promise<string> {
         await ack();
         try {
             const answer = await askGrug(command.text);
-            await say(`grug say: ${answer} about "${command.text}"`);
+            await say(`"${command.text}"? grug say: ${answer}`);
         } catch (err) {
             app.logger.error(err);
             await say("grug dead. ping cow aerospace");
