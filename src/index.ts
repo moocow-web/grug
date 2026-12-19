@@ -7,19 +7,29 @@ const app = new App({
     token: process.env.SLACK_BOT_TOKEN!,
     signingSecret: process.env.SLACK_SIGNING_SECRET!,
 });
+const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://100.x.y.z:11434/api/generate";
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5:1.5b";
+
 async function askGrug(prompt: string): Promise<string> {
-    const response = await fetch(process.env.OLLAMA_URL!, {
+    const response = await fetch(OLLAMA_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
         },
         body: JSON.stringify({
-            model: process.env.OLLAMA_MODEL!,
+            model: OLLAMA_MODEL,
             prompt,
+            system: "You are Grug, a caveman. Answer briefly in caveman speak.",
+            stream: false,
         }),
     });
-    const data = await response.json();
-    return data.output[0].content;
+
+    if (!response.ok) {
+        throw new Error(`Ollama error ${response.status}: ${await response.text()}`);
+    }
+
+    const data = (await response.json()) as { response?: string };
+    return data.response?.trim() || "grug brain empty.";
 }
 (async () => {
     app.event('member_joined_channel', async ({ event, say }) => {
@@ -37,8 +47,13 @@ async function askGrug(prompt: string): Promise<string> {
     });
     app.command('/ask_grug', async ({ command, ack, say }) => {
         await ack();
-        const answer = await askGrug(command.text);
-        await say(answer);
+        try {
+            const answer = await askGrug(command.text);
+            await say(answer);
+        } catch (err) {
+            app.logger.error(err);
+            await say("grug dead. ping cow aerospace");
+        }
     });
     
     await app.start(process.env.PORT || 3000);
